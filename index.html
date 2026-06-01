@@ -1,0 +1,284 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .wrap { background: #1a1f2e; color: #e0e0e0; font-family: 'Segoe UI', Arial, sans-serif; padding: 20px 24px 16px; }
+  .title-row { margin-bottom: 14px; }
+  .title-row h1 { color: #7ecb8f; font-size: 22px; font-weight: 700; }
+  .title-row p { color: #aab; font-size: 13px; margin-top: 2px; }
+  .main { display: flex; gap: 18px; }
+  .map-col { flex: 1; min-width: 0; position: relative; }
+  .side-col { width: 230px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+  .legend-box, .filter-box, .stats-box, .list-box { background: #242a3a; border: 1px solid #3a4255; border-radius: 6px; }
+  .legend-box, .filter-box, .stats-box { padding: 12px 14px; }
+  .legend-title, .filter-title { font-size: 11px; font-weight: 600; color: #7ecb8f; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #ccc; margin-bottom: 5px; cursor: pointer; transition: opacity .2s; }
+  .legend-dot { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.25); }
+  .legend-item.dimmed { opacity: 0.35; }
+  .tab-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .tab { font-size: 11px; padding: 4px 9px; border-radius: 4px; border: 1px solid #4a5270; background: transparent; color: #aab; cursor: pointer; transition: all .2s; }
+  .tab.active { background: #7ecb8f; color: #1a1f2e; border-color: #7ecb8f; font-weight: 600; }
+  .tab:hover:not(.active) { background: #2e3550; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card { background: #1a1f2e; border-radius: 5px; padding: 8px 10px; }
+  .stat-val { font-size: 18px; font-weight: 700; color: #7ecb8f; }
+  .stat-lbl { font-size: 10px; color: #778; margin-top: 1px; }
+  .list-header { padding: 10px 14px; font-size: 11px; font-weight: 600; color: #7ecb8f; text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid #3a4255; }
+  .list-scroll { max-height: 195px; overflow-y: auto; }
+  .list-scroll::-webkit-scrollbar { width: 4px; }
+  .list-scroll::-webkit-scrollbar-track { background: #1a1f2e; }
+  .list-scroll::-webkit-scrollbar-thumb { background: #4a5a7a; border-radius: 2px; }
+  .list-item { display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-bottom: 1px solid #2e3550; cursor: pointer; transition: background .15s; font-size: 11px; }
+  .list-item:hover { background: #2e3550; }
+  .list-num { color: #556; font-size: 10px; width: 18px; }
+  .list-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .list-name { color: #ccc; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-score { color: #7ecb8f; font-weight: 600; font-size: 10px; }
+  #tooltip { position: absolute; background: #1a1f2eee; border: 1px solid #4a5a7a; border-radius: 6px; padding: 10px 13px; font-size: 12px; color: #e0e0e0; pointer-events: none; display: none; max-width: 215px; z-index: 10; }
+  .tt-rank { font-size: 11px; color: #7ecb8f; font-weight: 600; margin-bottom: 3px; }
+  .tt-name { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 5px; line-height: 1.2; }
+  .tt-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
+  .tt-key { color: #778; }
+  .tt-val { color: #e0e0e0; font-weight: 500; }
+  .tt-badge { display: inline-block; margin-top: 6px; font-size: 10px; padding: 2px 7px; border-radius: 3px; font-weight: 600; }
+  .state-path { fill: #2a3245; stroke: #3d4e68; stroke-width: 0.6; }
+  .state-path:hover { fill: #323d55; }
+</style>
+
+<div class="wrap">
+  <div class="title-row">
+    <h1>ThermaLoop × Alsea — Burger King</h1>
+    <p>Top 55 sucursales priorizadas · Aceite 40% · Beneficio fiscal 35% · Cercanía CDMX 25%</p>
+  </div>
+  <div class="main">
+    <div class="map-col">
+      <div id="tooltip"></div>
+      <div id="map-container" style="width:100%; position:relative;"></div>
+    </div>
+    <div class="side-col">
+      <div class="legend-box">
+        <div class="legend-title">Prioridad</div>
+        <div class="legend-item" onclick="toggleFilter('red')">
+          <div class="legend-dot" style="background:#e74c3c;"></div><span>Inmediata (1–15)</span>
+        </div>
+        <div class="legend-item" onclick="toggleFilter('orange')">
+          <div class="legend-dot" style="background:#f39c12;"></div><span>Alta (16–35)</span>
+        </div>
+        <div class="legend-item" onclick="toggleFilter('yellow')">
+          <div class="legend-dot" style="background:#f1c40f;"></div><span>Media (36–55)</span>
+        </div>
+      </div>
+      <div class="filter-box">
+        <div class="filter-title">Zona</div>
+        <div class="tab-row">
+          <div class="tab active" onclick="filterZone('Todas')">Todas</div>
+          <div class="tab" onclick="filterZone('CDMX')">CDMX</div>
+          <div class="tab" onclick="filterZone('ZMVM')">ZMVM</div>
+          <div class="tab" onclick="filterZone('Regional')">Regional</div>
+        </div>
+      </div>
+      <div class="stats-box">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-val" id="s-total">55</div><div class="stat-lbl">sucursales</div></div>
+          <div class="stat-card"><div class="stat-val" id="s-litros">108k</div><div class="stat-lbl">litros/año</div></div>
+          <div class="stat-card"><div class="stat-val" id="s-score">50.1</div><div class="stat-lbl">score prom.</div></div>
+          <div class="stat-card"><div class="stat-val" id="s-estados">7</div><div class="stat-lbl">estados</div></div>
+        </div>
+      </div>
+      <div class="list-box">
+        <div class="list-header">Ranking</div>
+        <div class="list-scroll" id="list-panel"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const sucursales = [
+  {rank:1,  name:'BK Corregidora',       estado:'Querétaro',      zona:'Regional', litros:2810, dist:212, tax:692, score:81.4, color:'red',    lon:-100.423, lat:20.550},
+  {rank:2,  name:'BK Universidad',        estado:'CDMX',           zona:'CDMX',     litros:4155, dist:0,   tax:60,  score:68.0, color:'red',    lon:-99.162,  lat:19.375},
+  {rank:3,  name:'Technology Park',       estado:'Querétaro',      zona:'Regional', litros:1416, dist:212, tax:692, score:67.9, color:'red',    lon:-100.416, lat:20.641},
+  {rank:4,  name:'Antea',                 estado:'Querétaro',      zona:'Regional', litros:1305, dist:212, tax:692, score:66.9, color:'red',    lon:-100.436, lat:20.675},
+  {rank:5,  name:'BK Mundo E',            estado:'Querétaro',      zona:'Regional', litros:1250, dist:212, tax:692, score:66.3, color:'red',    lon:-100.405, lat:20.645},
+  {rank:6,  name:'BK Copilco',            estado:'CDMX',           zona:'CDMX',     litros:3810, dist:0,   tax:60,  score:64.7, color:'red',    lon:-99.175,  lat:19.337},
+  {rank:7,  name:'BK Tlalpan',            estado:'CDMX',           zona:'CDMX',     litros:3320, dist:0,   tax:60,  score:60.0, color:'red',    lon:-99.139,  lat:19.391},
+  {rank:8,  name:'BK Águilas',            estado:'CDMX',           zona:'CDMX',     litros:3290, dist:0,   tax:60,  score:59.7, color:'red',    lon:-99.198,  lat:19.359},
+  {rank:9,  name:'Sevilla',               estado:'CDMX',           zona:'CDMX',     litros:3283, dist:0,   tax:60,  score:59.6, color:'red',    lon:-99.172,  lat:19.425},
+  {rank:10, name:'BK Henry Ford',         estado:'CDMX',           zona:'CDMX',     litros:3260, dist:0,   tax:60,  score:59.4, color:'red',    lon:-99.116,  lat:19.469},
+  {rank:11, name:'BK Eduardo Molina',     estado:'CDMX',           zona:'CDMX',     litros:3200, dist:0,   tax:60,  score:58.8, color:'red',    lon:-99.094,  lat:19.486},
+  {rank:12, name:'BK Alameda Central',    estado:'CDMX',           zona:'CDMX',     litros:3030, dist:0,   tax:60,  score:57.2, color:'red',    lon:-99.143,  lat:19.434},
+  {rank:13, name:'BK Aeropuerto T1',      estado:'CDMX',           zona:'CDMX',     litros:3009, dist:0,   tax:60,  score:57.0, color:'red',    lon:-99.082,  lat:19.436},
+  {rank:14, name:'BK Madero',             estado:'CDMX',           zona:'CDMX',     litros:2940, dist:0,   tax:60,  score:56.3, color:'red',    lon:-99.136,  lat:19.433},
+  {rank:15, name:'BK Camarones',          estado:'CDMX',           zona:'CDMX',     litros:2880, dist:0,   tax:60,  score:55.8, color:'red',    lon:-99.177,  lat:19.468},
+  {rank:16, name:'BK Marte',              estado:'CDMX',           zona:'CDMX',     litros:2840, dist:0,   tax:60,  score:55.4, color:'orange', lon:-99.132,  lat:19.391},
+  {rank:17, name:'BK Tepepan',            estado:'CDMX',           zona:'CDMX',     litros:2830, dist:0,   tax:60,  score:55.3, color:'orange', lon:-99.144,  lat:19.283},
+  {rank:18, name:'Rio Nilo',              estado:'Colima',          zona:'Regional', litros:1686, dist:700, tax:587, score:52.1, color:'orange', lon:-104.328, lat:19.103},
+  {rank:19, name:'BK Tlalnepantla',       estado:'Edo. Méx.',      zona:'ZMVM',     litros:2550, dist:20,  tax:58,  score:51.9, color:'orange', lon:-99.195,  lat:19.536},
+  {rank:20, name:'BK Aragón II',          estado:'CDMX',           zona:'CDMX',     litros:2545, dist:25,  tax:58,  score:51.8, color:'orange', lon:-99.085,  lat:19.465},
+  {rank:21, name:'BK Aer. T1 Puerta 8',  estado:'CDMX',           zona:'CDMX',     litros:2445, dist:0,   tax:60,  score:51.6, color:'orange', lon:-99.079,  lat:19.437},
+  {rank:22, name:'BK Santa Mónica',       estado:'CDMX',           zona:'CDMX',     litros:2440, dist:0,   tax:60,  score:51.3, color:'orange', lon:-99.150,  lat:19.410},
+  {rank:23, name:'BK Américas 1',         estado:'Edo. Méx.',      zona:'ZMVM',     litros:2490, dist:25,  tax:58,  score:51.2, color:'orange', lon:-99.227,  lat:19.495},
+  {rank:24, name:'Manzanillo',            estado:'Colima',          zona:'Regional', litros:1530, dist:700, tax:587, score:50.6, color:'orange', lon:-104.335, lat:19.113},
+  {rank:25, name:'BK Coacalco II',        estado:'Edo. Méx.',      zona:'ZMVM',     litros:2410, dist:35,  tax:58,  score:50.2, color:'orange', lon:-99.100,  lat:19.635},
+  {rank:26, name:'BK La Villa',           estado:'CDMX',           zona:'CDMX',     litros:2280, dist:0,   tax:60,  score:50.0, color:'orange', lon:-99.118,  lat:19.482},
+  {rank:27, name:'BK Cuauhtémoc',         estado:'CDMX',           zona:'CDMX',     litros:2215, dist:0,   tax:60,  score:49.4, color:'orange', lon:-99.156,  lat:19.411},
+  {rank:28, name:'BK Lindavista',         estado:'CDMX',           zona:'CDMX',     litros:2180, dist:0,   tax:60,  score:49.0, color:'orange', lon:-99.146,  lat:19.506},
+  {rank:29, name:'BK Génova',             estado:'CDMX',           zona:'CDMX',     litros:2130, dist:0,   tax:60,  score:48.5, color:'orange', lon:-99.171,  lat:19.427},
+  {rank:30, name:'BK Xochimilco',         estado:'CDMX',           zona:'CDMX',     litros:2090, dist:0,   tax:60,  score:48.2, color:'orange', lon:-99.120,  lat:19.273},
+  {rank:31, name:'BK Tlalpan Ermita',     estado:'CDMX',           zona:'CDMX',     litros:2060, dist:0,   tax:60,  score:47.9, color:'orange', lon:-99.143,  lat:19.363},
+  {rank:32, name:'BK Coapa',              estado:'CDMX',           zona:'CDMX',     litros:2045, dist:0,   tax:60,  score:47.7, color:'orange', lon:-99.124,  lat:19.303},
+  {rank:33, name:'BK Mario Colín',        estado:'Edo. Méx.',      zona:'ZMVM',     litros:2150, dist:35,  tax:58,  score:47.7, color:'orange', lon:-99.194,  lat:19.536},
+  {rank:34, name:'San Luis Potosí',       estado:'San Luis Potosí', zona:'Regional', litros:1606, dist:395, tax:352, score:47.6, color:'orange', lon:-100.986, lat:22.150},
+  {rank:35, name:'BK Plaza Satélite',     estado:'Edo. Méx.',      zona:'ZMVM',     litros:2070, dist:22,  tax:58,  score:47.3, color:'orange', lon:-99.234,  lat:19.510},
+  {rank:36, name:'BK Nápoles',            estado:'CDMX',           zona:'CDMX',     litros:1930, dist:0,   tax:60,  score:46.6, color:'yellow', lon:-99.173,  lat:19.393},
+  {rank:37, name:'BK Tecamac',            estado:'Edo. Méx.',      zona:'ZMVM',     litros:2080, dist:50,  tax:58,  score:46.6, color:'yellow', lon:-98.981,  lat:19.697},
+  {rank:38, name:'Colón',                 estado:'CDMX',           zona:'CDMX',     litros:1921, dist:0,   tax:60,  score:46.3, color:'yellow', lon:-99.142,  lat:19.434},
+  {rank:39, name:'BK Ixtapaluca FS',      estado:'Edo. Méx.',      zona:'ZMVM',     litros:1990, dist:45,  tax:58,  score:45.9, color:'yellow', lon:-98.882,  lat:19.315},
+  {rank:40, name:'BK San Cosme',          estado:'CDMX',           zona:'CDMX',     litros:1835, dist:0,   tax:60,  score:45.7, color:'yellow', lon:-99.162,  lat:19.446},
+  {rank:41, name:'BK Patriotismo',        estado:'CDMX',           zona:'CDMX',     litros:1830, dist:0,   tax:60,  score:45.7, color:'yellow', lon:-99.178,  lat:19.396},
+  {rank:42, name:'BK Gran Sur',           estado:'CDMX',           zona:'CDMX',     litros:1850, dist:0,   tax:60,  score:45.6, color:'yellow', lon:-99.135,  lat:19.290},
+  {rank:43, name:'BK Texcoco',            estado:'Edo. Méx.',      zona:'ZMVM',     litros:1915, dist:45,  tax:58,  score:45.2, color:'yellow', lon:-98.883,  lat:19.516},
+  {rank:44, name:'BK Tenayuca',           estado:'Edo. Méx.',      zona:'ZMVM',     litros:1830, dist:20,  tax:58,  score:45.0, color:'yellow', lon:-99.155,  lat:19.535},
+  {rank:45, name:'BK Plaza Lindavista',   estado:'CDMX',           zona:'CDMX',     litros:1720, dist:0,   tax:60,  score:44.6, color:'yellow', lon:-99.146,  lat:19.506},
+  {rank:46, name:'BK Ermita',             estado:'CDMX',           zona:'CDMX',     litros:1720, dist:0,   tax:60,  score:44.6, color:'yellow', lon:-99.137,  lat:19.360},
+  {rank:47, name:'BK Américas 2',         estado:'Edo. Méx.',      zona:'ZMVM',     litros:1795, dist:25,  tax:58,  score:44.5, color:'yellow', lon:-99.230,  lat:19.510},
+  {rank:48, name:'BK Ciudad Jardín FC',   estado:'Edo. Méx.',      zona:'ZMVM',     litros:1795, dist:30,  tax:58,  score:44.4, color:'yellow', lon:-99.040,  lat:19.395},
+  {rank:49, name:'BK Enc. Oceanía',       estado:'CDMX',           zona:'CDMX',     litros:1740, dist:15,  tax:58,  score:44.3, color:'yellow', lon:-99.100,  lat:19.445},
+  {rank:50, name:'BK La Viga',            estado:'CDMX',           zona:'CDMX',     litros:1670, dist:0,   tax:60,  score:44.1, color:'yellow', lon:-99.123,  lat:19.396},
+  {rank:51, name:'BK Portal San Ángel',   estado:'CDMX',           zona:'CDMX',     litros:1660, dist:0,   tax:60,  score:44.0, color:'yellow', lon:-99.193,  lat:19.349},
+  {rank:52, name:'BK Ixtapaluca Sendero', estado:'Edo. Méx.',      zona:'ZMVM',     litros:1790, dist:45,  tax:58,  score:44.0, color:'yellow', lon:-98.875,  lat:19.310},
+  {rank:53, name:'BK Lomas Estrella',     estado:'CDMX',           zona:'CDMX',     litros:1645, dist:0,   tax:60,  score:43.9, color:'yellow', lon:-99.090,  lat:19.325},
+  {rank:54, name:'BK Tepeyac',            estado:'CDMX',           zona:'CDMX',     litros:1640, dist:0,   tax:60,  score:43.8, color:'yellow', lon:-99.119,  lat:19.488},
+  {rank:55, name:'BK Plaza Oriente',      estado:'CDMX',           zona:'CDMX',     litros:1630, dist:0,   tax:60,  score:43.7, color:'yellow', lon:-99.050,  lat:19.410},
+];
+
+const colorMap = { red:'#e74c3c', orange:'#f39c12', yellow:'#f1c40f' };
+const labelMap = { red:'Inmediata', orange:'Alta', yellow:'Media' };
+let activeColors = new Set(['red','orange','yellow']);
+let activeZone = 'Todas';
+let svgEl, projFn, mapContainer;
+
+function getVisible() {
+  return sucursales.filter(s => activeColors.has(s.color) && (activeZone === 'Todas' || s.zona === activeZone));
+}
+
+function renderDots() {
+  if (!svgEl || !projFn) return;
+  svgEl.selectAll('.dot-group').remove();
+  const visible = getVisible();
+  const g = svgEl.append('g').attr('class','dot-group');
+  visible.forEach(s => {
+    const [px, py] = projFn([s.lon, s.lat]);
+    const r = s.color === 'red' ? 7 : s.color === 'orange' ? 6 : 5;
+    g.append('circle')
+      .attr('cx', px).attr('cy', py).attr('r', r)
+      .attr('fill', colorMap[s.color])
+      .attr('stroke', 'rgba(255,255,255,0.35)')
+      .attr('stroke-width', 1.5)
+      .style('cursor','pointer')
+      .on('mouseenter', function(event) { showTip(event, s); })
+      .on('mouseleave', hideTip);
+  });
+  updateStats(visible);
+  renderList(visible);
+}
+
+function showTip(event, s) {
+  const tt = document.getElementById('tooltip');
+  const badgeColor = s.color === 'red' ? '#c0392b' : s.color === 'orange' ? '#d68910' : '#b7950b';
+  tt.innerHTML = `
+    <div class="tt-rank">#${s.rank} · ${labelMap[s.color]}</div>
+    <div class="tt-name">${s.name}</div>
+    <div class="tt-row"><span class="tt-key">Estado</span><span class="tt-val">${s.estado}</span></div>
+    <div class="tt-row"><span class="tt-key">Litros/año</span><span class="tt-val">${s.litros.toLocaleString()} L</span></div>
+    <div class="tt-row"><span class="tt-key">Distancia CDMX</span><span class="tt-val">${s.dist} km</span></div>
+    <div class="tt-row"><span class="tt-key">Cuota ecológica</span><span class="tt-val">$${s.tax}/tCO₂</span></div>
+    <div class="tt-row"><span class="tt-key">Score total</span><span class="tt-val" style="color:#7ecb8f;font-weight:700">${s.score}</span></div>
+    <span class="tt-badge" style="background:${badgeColor};color:#fff">Prioridad ${labelMap[s.color]}</span>`;
+  tt.style.display = 'block';
+  const rect = mapContainer.getBoundingClientRect();
+  const cRect = mapContainer.closest('.map-col').getBoundingClientRect();
+  let left = event.clientX - cRect.left + 12;
+  let top = event.clientY - cRect.top - 20;
+  if (left + 220 > cRect.width) left = event.clientX - cRect.left - 230;
+  if (top < 0) top = 10;
+  tt.style.left = left + 'px';
+  tt.style.top = top + 'px';
+}
+function hideTip() { document.getElementById('tooltip').style.display = 'none'; }
+
+function updateStats(visible) {
+  document.getElementById('s-total').textContent = visible.length;
+  const totalL = visible.reduce((a,s) => a+s.litros, 0);
+  document.getElementById('s-litros').textContent = Math.round(totalL/1000)+'k';
+  const avgScore = visible.length ? (visible.reduce((a,s)=>a+s.score,0)/visible.length).toFixed(1) : '—';
+  document.getElementById('s-score').textContent = avgScore;
+  document.getElementById('s-estados').textContent = new Set(visible.map(s=>s.estado)).size;
+}
+
+function renderList(visible) {
+  document.getElementById('list-panel').innerHTML = visible.map(s => `
+    <div class="list-item">
+      <span class="list-num">${s.rank}</span>
+      <div class="list-dot" style="background:${colorMap[s.color]}"></div>
+      <span class="list-name">${s.name}</span>
+      <span class="list-score">${s.score}</span>
+    </div>`).join('');
+}
+
+function toggleFilter(color) {
+  if (activeColors.has(color) && activeColors.size > 1) activeColors.delete(color);
+  else activeColors.add(color);
+  document.querySelectorAll('.legend-item').forEach((el,i) => {
+    const colors = ['red','orange','yellow'];
+    el.classList.toggle('dimmed', !activeColors.has(colors[i]));
+  });
+  renderDots();
+}
+
+function filterZone(zone) {
+  activeZone = zone;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.textContent === zone));
+  renderDots();
+}
+
+mapContainer = document.getElementById('map-container');
+
+d3.json('https://cdn.jsdelivr.net/npm/datamaps@0.5.10/src/js/data/mex.topo.json').then(topo => {
+  const W = mapContainer.offsetWidth || 420;
+  const H = Math.round(W * 0.72);
+  const features = topojson.feature(topo, topo.objects.mex).features;
+
+  const projection = d3.geoMercator()
+    .center([-99.8, 20.5])
+    .scale(W * 4.2)
+    .translate([W/2, H/2]);
+  projFn = projection;
+
+  svgEl = d3.select(mapContainer).append('svg')
+    .attr('width', W).attr('height', H)
+    .attr('viewBox', `0 0 ${W} ${H}`)
+    .style('display','block');
+
+  const pathGen = d3.geoPath(projection);
+
+  svgEl.append('g').selectAll('path')
+    .data(features)
+    .join('path')
+    .attr('class','state-path')
+    .attr('d', pathGen);
+
+  svgEl.append('g').selectAll('path')
+    .data(topojson.mesh(topo, topo.objects.mex, (a,b) => a !== b))
+    .join('path')
+    .attr('fill','none')
+    .attr('stroke','#4a5f7a')
+    .attr('stroke-width', 0.4)
+    .attr('d', pathGen);
+
+  renderDots();
+}).catch(() => {
+  mapContainer.innerHTML = '<div style="color:#e74c3c;padding:20px;font-size:13px;">Error cargando mapa. Verifica conexión.</div>';
+});
+</script>
